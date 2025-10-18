@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Naive Bayes</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ff0844 0%, #ffb199 50%, #ff0844 100%);
+            background-size: 200% 200%;
+            animation: gradientShift 15s ease infinite;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section h2 {
+            color: #667eea;
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            border-left: 5px solid #667eea;
+            padding-left: 15px;
+        }
+
+        .formula-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            font-size: 1.1em;
+            text-align: center;
+        }
+
+        .interactive-demo {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 30px;
+            border-radius: 15px;
+            color: white;
+            margin: 30px 0;
+        }
+
+        .demo-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .control-group {
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .control-group select {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            cursor: pointer;
+        }
+
+        .btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .result-box {
+            background: rgba(255,255,255,0.95);
+            color: #333;
+            padding: 25px;
+            border-radius: 10px;
+            margin-top: 20px;
+            min-height: 100px;
+            font-size: 1.1em;
+        }
+
+        .probability-bar {
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 10px 0;
+            position: relative;
+        }
+
+        .probability-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .data-table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+        }
+
+        .data-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .highlight {
+            background: #fff3cd;
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+
+        .step-card {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            padding: 20px;
+            border-radius: 15px;
+            margin: 15px 0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .step-card h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧮 Algoritmo Naive Bayes</h1>
+            <p>Una explicación interactiva del clasificador probabilístico en Data Mining</p>
+        </div>
+
+        <div class="content">
+            <div class="section">
+                <h2>¿Qué es Naive Bayes?</h2>
+                <p>Naive Bayes es un algoritmo de clasificación supervisada basado en el <strong>Teorema de Bayes</strong>. Se llama "naive" (ingenuo) porque asume que todas las características son independientes entre sí, lo cual simplifica enormemente los cálculos.</p>
+                
+                <div class="formula-box">
+                    <strong>Fórmula del Teorema de Bayes:</strong><br><br>
+                    P(Clase|Características) = [P(Características|Clase) × P(Clase)] / P(Características)
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Ejemplo de Datos: Predicción del Clima</h2>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Día</th>
+                            <th>Clima</th>
+                            <th>Temperatura</th>
+                            <th>Humedad</th>
+                            <th>Viento</th>
+                            <th>¿Jugar?</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataTable">
+                        <tr><td>1</td><td>Soleado</td><td>Calor</td><td>Alta</td><td>Débil</td><td>No</td></tr>
+                        <tr><td>2</td><td>Soleado</td><td>Calor</td><td>Alta</td><td>Fuerte</td><td>No</td></tr>
+                        <tr><td>3</td><td>Nublado</td><td>Calor</td><td>Alta</td><td>Débil</td><td>Sí</td></tr>
+                        <tr><td>4</td><td>Lluvioso</td><td>Templado</td><td>Alta</td><td>Débil</td><td>Sí</td></tr>
+                        <tr><td>5</td><td>Lluvioso</td><td>Frío</td><td>Normal</td><td>Débil</td><td>Sí</td></tr>
+                        <tr><td>6</td><td>Lluvioso</td><td>Frío</td><td>Normal</td><td>Fuerte</td><td>No</td></tr>
+                        <tr><td>7</td><td>Nublado</td><td>Frío</td><td>Normal</td><td>Fuerte</td><td>Sí</td></tr>
+                        <tr><td>8</td><td>Soleado</td><td>Templado</td><td>Alta</td><td>Débil</td><td>No</td></tr>
+                        <tr><td>9</td><td>Soleado</td><td>Frío</td><td>Normal</td><td>Débil</td><td>Sí</td></tr>
+                        <tr><td>10</td><td>Lluvioso</td><td>Templado</td><td>Normal</td><td>Débil</td><td>Sí</td></tr>
+                        <tr><td>11</td><td>Soleado</td><td>Templado</td><td>Normal</td><td>Fuerte</td><td>Sí</td></tr>
+                        <tr><td>12</td><td>Nublado</td><td>Templado</td><td>Alta</td><td>Fuerte</td><td>Sí</td></tr>
+                        <tr><td>13</td><td>Nublado</td><td>Calor</td><td>Normal</td><td>Débil</td><td>Sí</td></tr>
+                        <tr><td>14</td><td>Lluvioso</td><td>Templado</td><td>Alta</td><td>Fuerte</td><td>No</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section">
+                <h2>Cómo Funciona</h2>
+                <div class="step-card">
+                    <h3>Paso 1: Calcular Probabilidades Previas</h3>
+                    <p>Calculamos la probabilidad de cada clase (Sí/No) en el conjunto de datos.</p>
+                </div>
+                <div class="step-card">
+                    <h3>Paso 2: Calcular Probabilidades Condicionales</h3>
+                    <p>Para cada característica, calculamos la probabilidad de que ocurra dado que pertenece a cada clase.</p>
+                </div>
+                <div class="step-card">
+                    <h3>Paso 3: Aplicar el Teorema de Bayes</h3>
+                    <p>Multiplicamos todas las probabilidades y elegimos la clase con mayor probabilidad.</p>
+                </div>
+            </div>
+
+            <div class="interactive-demo">
+                <h2 style="margin-bottom: 20px;">🎯 Clasificador Interactivo</h2>
+                <p>Selecciona las condiciones del día y predice si se jugará o no:</p>
+                
+                <div class="demo-controls">
+                    <div class="control-group">
+                        <label>Clima:</label>
+                        <select id="clima">
+                            <option value="Soleado">Soleado</option>
+                            <option value="Nublado">Nublado</option>
+                            <option value="Lluvioso">Lluvioso</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Temperatura:</label>
+                        <select id="temperatura">
+                            <option value="Calor">Calor</option>
+                            <option value="Templado">Templado</option>
+                            <option value="Frío">Frío</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Humedad:</label>
+                        <select id="humedad">
+                            <option value="Alta">Alta</option>
+                            <option value="Normal">Normal</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Viento:</label>
+                        <select id="viento">
+                            <option value="Débil">Débil</option>
+                            <option value="Fuerte">Fuerte</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="btn" onclick="clasificar()">🔮 Predecir</button>
+
+                <div class="result-box" id="resultado">
+                    <p style="text-align: center; color: #999;">Selecciona las condiciones y haz clic en "Predecir"</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const data = [
+            {clima: "Soleado", temp: "Calor", hum: "Alta", viento: "Débil", jugar: "No"},
+            {clima: "Soleado", temp: "Calor", hum: "Alta", viento: "Fuerte", jugar: "No"},
+            {clima: "Nublado", temp: "Calor", hum: "Alta", viento: "Débil", jugar: "Sí"},
+            {clima: "Lluvioso", temp: "Templado", hum: "Alta", viento: "Débil", jugar: "Sí"},
+            {clima: "Lluvioso", temp: "Frío", hum: "Normal", viento: "Débil", jugar: "Sí"},
+            {clima: "Lluvioso", temp: "Frío", hum: "Normal", viento: "Fuerte", jugar: "No"},
+            {clima: "Nublado", temp: "Frío", hum: "Normal", viento: "Fuerte", jugar: "Sí"},
+            {clima: "Soleado", temp: "Templado", hum: "Alta", viento: "Débil", jugar: "No"},
+            {clima: "Soleado", temp: "Frío", hum: "Normal", viento: "Débil", jugar: "Sí"},
+            {clima: "Lluvioso", temp: "Templado", hum: "Normal", viento: "Débil", jugar: "Sí"},
+            {clima: "Soleado", temp: "Templado", hum: "Normal", viento: "Fuerte", jugar: "Sí"},
+            {clima: "Nublado", temp: "Templado", hum: "Alta", viento: "Fuerte", jugar: "Sí"},
+            {clima: "Nublado", temp: "Calor", hum: "Normal", viento: "Débil", jugar: "Sí"},
+            {clima: "Lluvioso", temp: "Templado", hum: "Alta", viento: "Fuerte", jugar: "No"}
+        ];
+
+        function clasificar() {
+            const clima = document.getElementById("clima").value;
+            const temp = document.getElementById("temperatura").value;
+            const hum = document.getElementById("humedad").value;
+            const viento = document.getElementById("viento").value;
+
+            const totalSi = data.filter(d => d.jugar === "Sí").length;
+            const totalNo = data.filter(d => d.jugar === "No").length;
+            const total = data.length;
+
+            const pSi = totalSi / total;
+            const pNo = totalNo / total;
+
+            const pClimaSi = data.filter(d => d.clima === clima && d.jugar === "Sí").length / totalSi;
+            const pClimaNo = data.filter(d => d.clima === clima && d.jugar === "No").length / totalNo;
+
+            const pTempSi = data.filter(d => d.temp === temp && d.jugar === "Sí").length / totalSi;
+            const pTempNo = data.filter(d => d.temp === temp && d.jugar === "No").length / totalNo;
+
+            const pHumSi = data.filter(d => d.hum === hum && d.jugar === "Sí").length / totalSi;
+            const pHumNo = data.filter(d => d.hum === hum && d.jugar === "No").length / totalNo;
+
+            const pVientoSi = data.filter(d => d.viento === viento && d.jugar === "Sí").length / totalSi;
+            const pVientoNo = data.filter(d => d.viento === viento && d.jugar === "No").length / totalNo;
+
+            const probSi = pClimaSi * pTempSi * pHumSi * pVientoSi * pSi;
+            const probNo = pClimaNo * pTempNo * pHumNo * pVientoNo * pNo;
+
+            const totalProb = probSi + probNo;
+            const probSiNorm = (probSi / totalProb) * 100;
+            const probNoNorm = (probNo / totalProb) * 100;
+
+            const prediccion = probSi > probNo ? "Sí" : "No";
+            const color = prediccion === "Sí" ? "#4CAF50" : "#f44336";
+
+            document.getElementById("resultado").innerHTML = `
+                <h3 style="color: ${color}; margin-bottom: 15px;">Predicción: ${prediccion === "Sí" ? "✅ SÍ se jugará" : "❌ NO se jugará"}</h3>
+                <p><strong>Probabilidad de Sí:</strong></p>
+                <div class="probability-bar">
+                    <div class="probability-fill" style="width: ${probSiNorm}%">${probSiNorm.toFixed(1)}%</div>
+                </div>
+                <p><strong>Probabilidad de No:</strong></p>
+                <div class="probability-bar">
+                    <div class="probability-fill" style="width: ${probNoNorm}%; background: linear-gradient(90deg, #f44336, #e91e63);">${probNoNorm.toFixed(1)}%</div>
+                </div>
+                <p style="margin-top: 20px; font-size: 0.95em; color: #666;">
+                    <strong>Cálculo:</strong> P(Sí|condiciones) = ${probSi.toFixed(4)} | P(No|condiciones) = ${probNo.toFixed(4)}
+                </p>
+            `;
+        }
+    </script>
+</body>
+</html>
